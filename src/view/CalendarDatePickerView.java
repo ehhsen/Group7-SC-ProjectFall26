@@ -6,7 +6,7 @@ import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
 
-public class CalendarDatePicker extends JPanel {
+public class CalendarDatePickerView extends JPanel {
     private static final DateTimeFormatter DISPLAY_FORMAT =
         DateTimeFormatter.ofPattern("MMM d, yyyy");
 
@@ -14,9 +14,11 @@ public class CalendarDatePicker extends JPanel {
     private final JButton dateButton;
     private Runnable onDateChanged;
 
-    public CalendarDatePicker() {
+    /** View constructor: creates the calendar control used to enter and display a date. */
+    public CalendarDatePickerView() {
         super(new BorderLayout(4, 0));
         dateButton = new JButton("Select date");
+        // View event handler: opens the date dialog and forwards a chosen date to the control state.
         dateButton.addActionListener(e -> {
             LocalDate date = chooseDate(this, selectedDate);
             if (date != null) {
@@ -24,15 +26,18 @@ public class CalendarDatePicker extends JPanel {
             }
         });
         JButton clearButton = new JButton("Clear");
+        // View event handler: clears the selected date and notifies the owning form.
         clearButton.addActionListener(e -> setDate(null));
         add(dateButton, BorderLayout.CENTER);
         add(clearButton, BorderLayout.EAST);
     }
 
+    /** View query: returns the date currently selected by the user. */
     public LocalDate getDate() {
         return selectedDate;
     }
 
+    /** View update: changes the displayed date and notifies the form when the value changes. */
     public void setDate(LocalDate date) {
         selectedDate = date;
         dateButton.setText(date == null ? "Select date" : date.format(DISPLAY_FORMAT));
@@ -41,10 +46,12 @@ public class CalendarDatePicker extends JPanel {
         }
     }
 
+    /** View configuration: registers the callback that refreshes the form after a date change. */
     public void setOnDateChanged(Runnable listener) {
         onDateChanged = listener;
     }
 
+    /** View helper: displays a calendar dialog and returns the selected date, or null on cancel. */
     private static LocalDate chooseDate(Component parent, LocalDate initialDate) {
         Window owner = SwingUtilities.getWindowAncestor(parent);
         JDialog dialog = new JDialog(owner, "Select a date", Dialog.ModalityType.APPLICATION_MODAL);
@@ -65,10 +72,12 @@ public class CalendarDatePicker extends JPanel {
                 displayedMonth[0].format(DateTimeFormatter.ofPattern("MMMM yyyy")),
                 SwingConstants.CENTER
             );
+            // View event handler: moves the calendar to the previous month and redraws its days.
             previousMonth.addActionListener(e -> {
                 displayedMonth[0] = displayedMonth[0].minusMonths(1);
                 renderCalendar[0].run();
             });
+            // View event handler: moves the calendar to the next month and redraws its days.
             nextMonth.addActionListener(e -> {
                 displayedMonth[0] = displayedMonth[0].plusMonths(1);
                 renderCalendar[0].run();
@@ -91,6 +100,7 @@ public class CalendarDatePicker extends JPanel {
             for (int day = 1; day <= month.lengthOfMonth(); day++) {
                 LocalDate date = month.atDay(day);
                 JButton dayButton = new JButton(Integer.toString(day));
+                // View event handler: returns the selected day to the date picker.
                 dayButton.addActionListener(e -> {
                     result[0] = date;
                     dialog.dispose();

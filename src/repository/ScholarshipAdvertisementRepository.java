@@ -1,14 +1,19 @@
 package repository;
 
 import java.util.List;
-import model.ScholarshipAdvertisement;
+import model.ScholarshipAdvertisementModel;
 
+/** MVC Model persistence boundary: controllers use this contract without depending on a storage engine. */
 public interface ScholarshipAdvertisementRepository {
-    List<ScholarshipAdvertisement> findAll();
+    /** Model persistence contract: reads all advertisements for controllers and Views. */
+    List<ScholarshipAdvertisementModel> findAll();
 
-    boolean contains(ScholarshipAdvertisement advertisement);
+    /** Model persistence contract: checks whether an advertisement is still stored. */
+    boolean contains(ScholarshipAdvertisementModel advertisement);
 
-    void save(ScholarshipAdvertisement advertisement);
+    /** Model persistence contract: saves a new or changed advertisement; throws if persistence fails. */
+    void save(ScholarshipAdvertisementModel advertisement);
 
-    boolean delete(ScholarshipAdvertisement advertisement);
+    /** Model persistence contract: deletes an advertisement and reports whether a row was removed. */
+    boolean delete(ScholarshipAdvertisementModel advertisement);
 }

@@ -1,13 +1,10 @@
 package view;
 
-import model.ScholarshipAdvertisement;
-import java.util.List;
-import java.util.function.Supplier;
+import model.ScholarshipAdvertisementModel;
 
 public class PreviousScholarshipAdvertisementsView extends ScholarshipAdvertisementsView {
-    public PreviousScholarshipAdvertisementsView(
-        Supplier<List<ScholarshipAdvertisement>> advertisementsProvider
-    ) {
-        super(true, advertisementsProvider);
+    /** View constructor: configures the shared list to show previous ads using its Controller callback. */
+    public PreviousScholarshipAdvertisementsView(AdvertisementLoader advertisementLoader) {
+        super(true, advertisementLoader);
     }
 }

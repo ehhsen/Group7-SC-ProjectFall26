@@ -1,6 +1,6 @@
 package view;
 
-import model.ScholarshipAdvertisement;
+import model.ScholarshipAdvertisementModel;
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
@@ -8,7 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class CalculateMeritView extends JFrame {
-    private final JComboBox<ScholarshipAdvertisement> scholarshipSelector = new JComboBox<>();
+    private final JComboBox<ScholarshipAdvertisementModel> scholarshipSelector = new JComboBox<>();
     private final JLabel categoryValue = new JLabel("Not selected");
     private final JLabel reviewedApplicationsValue = new JLabel("Not available");
     private final JTextArea descriptionArea = new JTextArea(3, 30);
@@ -27,9 +27,10 @@ public class CalculateMeritView extends JFrame {
     private final JLabel dataAvailabilityNote = new JLabel(
         "Reviewed application records are not connected yet. Results cannot be calculated or confirmed."
     );
-    private final List<ScholarshipAdvertisement> eligibleScholarships;
+    private final List<ScholarshipAdvertisementModel> eligibleScholarships;
 
-    public CalculateMeritView(List<ScholarshipAdvertisement> eligibleScholarships) {
+    /** View constructor: displays eligible Model data supplied by the merit controller. */
+    public CalculateMeritView(List<ScholarshipAdvertisementModel> eligibleScholarships) {
         this.eligibleScholarships = new ArrayList<>(eligibleScholarships);
         setTitle("Calculate Merit");
         setSize(1150, 760);
@@ -51,11 +52,13 @@ public class CalculateMeritView extends JFrame {
         add(createActionsPanel(), BorderLayout.SOUTH);
 
         populateScholarships();
+        // View event handler: refreshes displayed scholarship details after a selection change.
         scholarshipSelector.addActionListener(e -> updateSelectedScholarship());
         updateSelectedScholarship();
         setVisible(true);
     }
 
+    /** View helper: lays out scholarship details and award-criteria inputs. */
     private JPanel createScholarshipAndCriteriaPanel() {
         JPanel panel = new JPanel(new GridLayout(1, 2, 10, 0));
 
@@ -97,6 +100,7 @@ public class CalculateMeritView extends JFrame {
         return panel;
     }
 
+    /** View helper: builds the table and empty-state panel for proposed merit results. */
     private JPanel createResultsPanel() {
         JTable rankedResultsTable = new JTable(rankedResultsModel);
         rankedResultsTable.setRowHeight(26);
@@ -116,6 +120,7 @@ public class CalculateMeritView extends JFrame {
         return panel;
     }
 
+    /** View helper: lays out result actions, feedback fields, and data-availability guidance. */
     private JPanel createActionsPanel() {
         JPanel panel = new JPanel(new BorderLayout(8, 8));
         JPanel feedbackPanel = new JPanel(new GridLayout(1, 2, 8, 0));
@@ -146,6 +151,7 @@ public class CalculateMeritView extends JFrame {
         return panel;
     }
 
+    /** View helper: creates a labeled feedback area for the administrator. */
     private JPanel createFeedbackField(String label, JTextArea feedbackArea) {
         JPanel panel = new JPanel(new BorderLayout(4, 4));
         panel.add(new JLabel(label), BorderLayout.NORTH);
@@ -155,12 +161,14 @@ public class CalculateMeritView extends JFrame {
         return panel;
     }
 
+    /** View presentation: fills the selector with eligible advertisements supplied by the controller. */
     private void populateScholarships() {
-        for (ScholarshipAdvertisement advertisement : eligibleScholarships) {
+        for (ScholarshipAdvertisementModel advertisement : eligibleScholarships) {
             scholarshipSelector.addItem(advertisement);
         }
 
         scholarshipSelector.setRenderer(new DefaultListCellRenderer() {
+            /** View renderer: shows a scholarship's title instead of its Model object reference. */
             @Override
             public Component getListCellRendererComponent(
                 JList<?> list,
@@ -170,8 +178,8 @@ public class CalculateMeritView extends JFrame {
                 boolean cellHasFocus
             ) {
                 super.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus);
-                if (value instanceof ScholarshipAdvertisement) {
-                    setText(((ScholarshipAdvertisement) value).getTitle());
+                if (value instanceof ScholarshipAdvertisementModel) {
+                    setText(((ScholarshipAdvertisementModel) value).getTitle());
                 }
                 return this;
             }
@@ -188,9 +196,10 @@ public class CalculateMeritView extends JFrame {
         }
     }
 
+    /** View presentation: updates scholarship details and enables criteria for the selected category. */
     private void updateSelectedScholarship() {
-        ScholarshipAdvertisement selected =
-            (ScholarshipAdvertisement) scholarshipSelector.getSelectedItem();
+        ScholarshipAdvertisementModel selected =
+            (ScholarshipAdvertisementModel) scholarshipSelector.getSelectedItem();
         if (selected == null) {
             categoryValue.setText("Not selected");
             reviewedApplicationsValue.setText("Not available");
@@ -211,8 +220,10 @@ public class CalculateMeritView extends JFrame {
         incomeCriteriaPanel.repaint();
     }
 
+    /** View helper: creates a read-only table model for merit results. */
     private static DefaultTableModel createTableModel(String... columns) {
         return new DefaultTableModel(columns, 0) {
+            /** View table rule: prevents editing calculated result rows. */
             @Override
             public boolean isCellEditable(int row, int column) {
                 return false;
@@ -220,6 +231,7 @@ public class CalculateMeritView extends JFrame {
         };
     }
 
+    /** View helper: creates consistent layout constraints for the merit form. */
     private static GridBagConstraints createConstraints() {
         GridBagConstraints gbc = new GridBagConstraints();
         gbc.insets = new Insets(4, 6, 4, 6);
@@ -228,6 +240,7 @@ public class CalculateMeritView extends JFrame {
         return gbc;
     }
 
+    /** View helper: adds a labeled component to a form row. */
     private void addField(
         JPanel panel,
         GridBagConstraints gbc,

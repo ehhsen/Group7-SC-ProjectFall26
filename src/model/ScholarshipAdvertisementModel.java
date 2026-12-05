@@ -1,17 +1,11 @@
 package model;
 
 import java.time.LocalDate;
-import java.util.Arrays;
-import java.util.List;
 
-public class ScholarshipAdvertisement {
+/** MVC Model: holds one scholarship advertisement and its publication state, without UI or JDBC code. */
+public class ScholarshipAdvertisementModel {
     public static final int MAX_TITLE_LENGTH = 100;
     public static final int MAX_DESCRIPTION_LENGTH = 2000;
-
-    private static final List<String> VALID_CATEGORIES =
-        Arrays.asList("Need-Based", "Merit-Based");
-    private static final List<String> VALID_PROGRAMS =
-        Arrays.asList("BS", "MS", "MPhil", "PhD");
 
     private String title;
     private String category;
@@ -22,7 +16,8 @@ public class ScholarshipAdvertisement {
     private boolean published;
     private long databaseId;
 
-    public ScholarshipAdvertisement(String title, String category, String program,
+    /** Model constructor: creates a new advertisement from the values supplied by a validated View. */
+    public ScholarshipAdvertisementModel(String title, String category, String program,
                                     String description, LocalDate openingDate, LocalDate applicationDeadline) {
         this.title = normalize(title);
         this.category = normalize(category);
@@ -32,7 +27,8 @@ public class ScholarshipAdvertisement {
         this.applicationDeadline = applicationDeadline;
     }
 
-    public ScholarshipAdvertisement(
+    /** Model constructor: rebuilds an advertisement loaded from a database row by the repository. */
+    public ScholarshipAdvertisementModel(
         long databaseId,
         String title,
         String category,
@@ -47,70 +43,16 @@ public class ScholarshipAdvertisement {
         this.published = published;
     }
 
-    public String validate() {
-        // Validate that the scholarship title is present and includes a letter.
-        if (title == null || title.isEmpty()) {
-            return "Please enter the scholarship title";
-        }
-        if (!title.matches("(?s).*\\p{L}.*")) {
-            return "Scholarship title must contain at least one letter";
-        }
-        if (title.length() > MAX_TITLE_LENGTH) {
-            return "Scholarship title must be " + MAX_TITLE_LENGTH + " characters or fewer";
-        }
-
-        // Validate the selected category against the supported categories.
-        if (category == null || !VALID_CATEGORIES.contains(category)) {
-            return "Please select a valid scholarship category";
-        }
-
-        // Validate the selected program against the supported programs.
-        if (program == null || !VALID_PROGRAMS.contains(program)) {
-            return "Please select a valid program";
-        }
-
-        // Validate that the description is meaningful and within the supported length.
-        if (description == null || description.isEmpty()) {
-            return "Please enter the description";
-        }
-        if (!description.matches("(?s).*\\p{L}.*")) {
-            return "Description must contain at least one letter";
-        }
-        if (description.length() > MAX_DESCRIPTION_LENGTH) {
-            return "Description must be " + MAX_DESCRIPTION_LENGTH + " characters or fewer";
-        }
-
-        // Validate that an opening date has been selected.
-        if (openingDate == null) {
-            return "Please select an opening date";
-        }
-
-        // Validate that a closing date has been selected and follows the opening date.
-        if (applicationDeadline == null) {
-            return "Please select a deadline";
-        }
-        if (!applicationDeadline.isAfter(openingDate)) {
-            return "Deadline must be after the opening date";
-        }
-        return "";
-    }
-
-    public String publish() {
-        String validationError = validate();
-        if (!validationError.isEmpty()) {
-            return validationError;
-        }
+    /** Model state transition: marks the advertisement published so the repository can persist that state. */
+    public void publish() {
         published = true;
-        return "";
     }
 
-    public String updateFrom(ScholarshipAdvertisement updatedAd) {
+    /** Model state update: copies validated form data into this advertisement. */
+    public void updateFrom(ScholarshipAdvertisementModel updatedAd) {
+        // Model integrity check: do not copy missing edit data into this object.
         if (updatedAd == null) {
-            return "Updated advertisement details are missing";
-        }
-        String validationError = updatedAd.validate();
-        if (!validationError.isEmpty()) {
-            return validationError;
+            throw new IllegalArgumentException("Updated advertisement details are required.");
         }
         title = updatedAd.title;
         category = updatedAd.category;
@@ -118,9 +60,9 @@ public class ScholarshipAdvertisement {
         description = updatedAd.description;
         openingDate = updatedAd.openingDate;
         applicationDeadline = updatedAd.applicationDeadline;
-        return "";
     }
 
+    /** Model state transition: marks this advertisement unpublished and reports whether it changed. */
     public boolean unpublish() {
         if (!published) {
             return false;
@@ -129,24 +71,30 @@ public class ScholarshipAdvertisement {
         return true;
     }
 
+    /** Model query: reports whether the advertisement is currently published. */
     public boolean isPublished() {
         return published;
     }
 
+    /** Model query: returns the database key assigned by the repository after insertion. */
     public long getDatabaseId() {
         return databaseId;
     }
 
+    /** Model identity update: records the database-generated key returned by the repository. */
     public void assignDatabaseId(long databaseId) {
+        // Model integrity check: the database-generated ID must be positive.
         if (databaseId <= 0) {
             throw new IllegalArgumentException("Database ID must be positive");
         }
+        // Model integrity check: the identity of an existing Model cannot be replaced.
         if (this.databaseId != 0 && this.databaseId != databaseId) {
             throw new IllegalStateException("A different database ID is already assigned");
         }
         this.databaseId = databaseId;
     }
 
+    /** Model rule: derives the display status from publication state and the application deadline. */
     public String getStatus() {
         if (!published) {
             return "Unpublished";
@@ -157,30 +105,37 @@ public class ScholarshipAdvertisement {
         return applicationDeadline.isBefore(LocalDate.now()) ? "Previous" : "Available";
     }
 
+    /** Model query: provides the title for View display and repository persistence. */
     public String getTitle() {
         return title;
     }
 
+    /** Model query: provides the category for View display and repository persistence. */
     public String getCategory() {
         return category;
     }
 
+    /** Model query: provides the program for View display and repository persistence. */
     public String getProgram() {
         return program;
     }
 
+    /** Model query: provides the description for View display and repository persistence. */
     public String getDescription() {
         return description;
     }
 
+    /** Model query: provides the opening date for View display and repository persistence. */
     public LocalDate getOpeningDate() {
         return openingDate;
     }
 
+    /** Model query: provides the deadline for View display and repository persistence. */
     public LocalDate getApplicationDeadline() {
         return applicationDeadline;
     }
 
+    /** Model helper: trims text values when an advertisement is created from form or database data. */
     private static String normalize(String value) {
         return value == null ? null : value.trim();
     }

@@ -1,42 +1,47 @@
 package controller;
 
-import model.ScholarshipAdvertisement;
+import model.ScholarshipAdvertisementModel;
 import repository.DatabaseAccessException;
 import repository.ScholarshipAdvertisementRepository;
 import view.ManageScholarshipAdsView;
+import java.util.List;
 
+/** Controller for advertisement management: coordinates View actions and repository updates. */
 public final class ManageScholarshipAdsController implements ManageScholarshipAdsView.Listener {
     private static final String NOT_AVAILABLE_MESSAGE =
         "This advertisement is no longer available. Refresh the list and try again.";
 
     private final ScholarshipAdvertisementRepository advertisementRepository;
 
+    /** Controller setup: stores the repository that manages persistent advertisement Models. */
     public ManageScholarshipAdsController(
         ScholarshipAdvertisementRepository advertisementRepository
     ) {
         this.advertisementRepository = advertisementRepository;
     }
 
+    /** Controller setup: gives the management View one callback interface for loading and actions. */
     public void show() {
-        new ManageScholarshipAdsView(advertisementRepository::findAll, this);
+        new ManageScholarshipAdsView(this);
     }
 
+    /** Controller query: provides Models to the View without exposing the repository to the UI layer. */
     @Override
-    public String validate(ScholarshipAdvertisement advertisement) {
-        return advertisement == null
-            ? "Updated advertisement details are missing"
-            : advertisement.validate();
+    public List<ScholarshipAdvertisementModel> findAll() {
+        return advertisementRepository.findAll();
     }
 
+    /** Controller query: asks the Model repository whether the selected advertisement still exists. */
     @Override
-    public boolean isStored(ScholarshipAdvertisement advertisement) {
+    public boolean isStored(ScholarshipAdvertisementModel advertisement) {
         return advertisementRepository.contains(advertisement);
     }
 
+    /** Controller action: updates the Model, persists it, and restores the old values if saving fails. */
     @Override
     public String saveChanges(
-        ScholarshipAdvertisement selectedAdvertisement,
-        ScholarshipAdvertisement updatedAdvertisement
+        ScholarshipAdvertisementModel selectedAdvertisement,
+        ScholarshipAdvertisementModel updatedAdvertisement
     ) {
         if (updatedAdvertisement == null) {
             return "Updated advertisement details are missing";
@@ -48,7 +53,7 @@ public final class ManageScholarshipAdsController implements ManageScholarshipAd
         } catch (DatabaseAccessException exception) {
             return databaseError("Could not verify the advertisement", exception);
         }
-        ScholarshipAdvertisement previousValues = new ScholarshipAdvertisement(
+        ScholarshipAdvertisementModel previousValues = new ScholarshipAdvertisementModel(
             selectedAdvertisement.getTitle(),
             selectedAdvertisement.getCategory(),
             selectedAdvertisement.getProgram(),
@@ -56,10 +61,7 @@ public final class ManageScholarshipAdsController implements ManageScholarshipAd
             selectedAdvertisement.getOpeningDate(),
             selectedAdvertisement.getApplicationDeadline()
         );
-        String updateError = selectedAdvertisement.updateFrom(updatedAdvertisement);
-        if (!updateError.isEmpty()) {
-            return updateError;
-        }
+        selectedAdvertisement.updateFrom(updatedAdvertisement);
         try {
             advertisementRepository.save(selectedAdvertisement);
             return "";
@@ -69,8 +71,9 @@ public final class ManageScholarshipAdsController implements ManageScholarshipAd
         }
     }
 
+    /** Controller action: changes publication state and saves it through the Model repository. */
     @Override
-    public String unpublish(ScholarshipAdvertisement advertisement) {
+    public String unpublish(ScholarshipAdvertisementModel advertisement) {
         try {
             if (!advertisementRepository.contains(advertisement)) {
                 return NOT_AVAILABLE_MESSAGE;
@@ -90,8 +93,9 @@ public final class ManageScholarshipAdsController implements ManageScholarshipAd
         }
     }
 
+    /** Controller action: republishes and persists a previously unpublished advertisement. */
     @Override
-    public String republish(ScholarshipAdvertisement advertisement) {
+    public String republish(ScholarshipAdvertisementModel advertisement) {
         try {
             if (!advertisementRepository.contains(advertisement)) {
                 return NOT_AVAILABLE_MESSAGE;
@@ -99,10 +103,7 @@ public final class ManageScholarshipAdsController implements ManageScholarshipAd
         } catch (DatabaseAccessException exception) {
             return databaseError("Could not verify the advertisement", exception);
         }
-        String publishError = advertisement.publish();
-        if (!publishError.isEmpty()) {
-            return publishError;
-        }
+        advertisement.publish();
         try {
             advertisementRepository.save(advertisement);
             return "";
@@ -112,8 +113,9 @@ public final class ManageScholarshipAdsController implements ManageScholarshipAd
         }
     }
 
+    /** Controller action: removes the selected advertisement from persistent Model storage. */
     @Override
-    public String delete(ScholarshipAdvertisement advertisement) {
+    public String delete(ScholarshipAdvertisementModel advertisement) {
         try {
             if (!advertisementRepository.contains(advertisement)) {
                 return NOT_AVAILABLE_MESSAGE;
@@ -128,6 +130,7 @@ public final class ManageScholarshipAdsController implements ManageScholarshipAd
         return "";
     }
 
+    /** Controller helper: converts persistence-layer exceptions into messages for the View. */
     private String databaseError(String action, DatabaseAccessException exception) {
         return action + ". " + exception.getMessage();
     }

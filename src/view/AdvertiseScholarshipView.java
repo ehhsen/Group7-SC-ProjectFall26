@@ -1,16 +1,29 @@
 package view;
 
-import model.ScholarshipAdvertisement;
+import model.ScholarshipAdvertisementModel;
 import javax.swing.*;
 import java.awt.*;
 
 // Input screen for the Advertise Scholarships use case
 public class AdvertiseScholarshipView extends JFrame {
     public interface SubmitListener {
-        String publish(ScholarshipAdvertisement advertisement);
+        /** View-to-Controller callback: submits one validated Model and returns an operation error, if any. */
+        String publish(ScholarshipAdvertisementModel advertisement);
     }
 
+    private final JTextField titleField = new JTextField(20);
+    private final JComboBox<String> categoryBox =
+        new JComboBox<>(new String[]{"Select category", "Merit-Based", "Need-Based"});
+    private final JComboBox<String> programBox =
+        new JComboBox<>(new String[]{"Select program", "BS", "MPhil", "MS", "PhD"});
+    private final JTextArea descriptionArea = new JTextArea(4, 20);
+    private final CalendarDatePickerView openingDatePicker = new CalendarDatePickerView();
+    private final CalendarDatePickerView deadlineDatePicker = new CalendarDatePickerView();
+    private final SubmitListener submitListener;
+
+    /** View constructor: builds the advertisement form and connects its submit event to the controller. */
     public AdvertiseScholarshipView(SubmitListener submitListener) {
+        this.submitListener = submitListener;
         setTitle("Advertise Scholarship");
         setSize(1000, 700);
         setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
@@ -30,32 +43,26 @@ public class AdvertiseScholarshipView extends JFrame {
         gbc.gridx = 0;
         gbc.gridy = 0;
         formPanel.add(new JLabel("Scholarship Title (max "
-            + ScholarshipAdvertisement.MAX_TITLE_LENGTH + " characters):"), gbc);
-        JTextField titleField = new JTextField(20);
+            + ScholarshipAdvertisementModel.MAX_TITLE_LENGTH + " characters):"), gbc);
         gbc.gridx = 1;
         formPanel.add(titleField, gbc);
 
         gbc.gridx = 0;
         gbc.gridy = 1;
         formPanel.add(new JLabel("Category:"), gbc);
-        JComboBox<String> categoryBox = new JComboBox<>(new String[]{"Need-Based", "Merit-Based"});
-        categoryBox.setSelectedIndex(-1);
         gbc.gridx = 1;
         formPanel.add(categoryBox, gbc);
 
         gbc.gridx = 0;
         gbc.gridy = 2;
         formPanel.add(new JLabel("Program:"), gbc);
-        JComboBox<String> programBox = new JComboBox<>(new String[]{"BS", "MS", "MPhil", "PhD"});
-        programBox.setSelectedIndex(-1);
         gbc.gridx = 1;
         formPanel.add(programBox, gbc);
 
         gbc.gridx = 0;
         gbc.gridy = 3;
         formPanel.add(new JLabel("Description (max "
-            + ScholarshipAdvertisement.MAX_DESCRIPTION_LENGTH + " characters):"), gbc);
-        JTextArea descriptionArea = new JTextArea(4, 20);
+            + ScholarshipAdvertisementModel.MAX_DESCRIPTION_LENGTH + " characters):"), gbc);
         descriptionArea.setLineWrap(true);
         descriptionArea.setWrapStyleWord(true);
         gbc.gridx = 1;
@@ -64,14 +71,12 @@ public class AdvertiseScholarshipView extends JFrame {
         gbc.gridx = 0;
         gbc.gridy = 4;
         formPanel.add(new JLabel("Opening Date:"), gbc);
-        CalendarDatePicker openingDatePicker = new CalendarDatePicker();
         gbc.gridx = 1;
         formPanel.add(openingDatePicker, gbc);
 
         gbc.gridx = 0;
         gbc.gridy = 5;
         formPanel.add(new JLabel("Deadline:"), gbc);
-        CalendarDatePicker deadlineDatePicker = new CalendarDatePicker();
         gbc.gridx = 1;
         formPanel.add(deadlineDatePicker, gbc);
 
@@ -81,27 +86,53 @@ public class AdvertiseScholarshipView extends JFrame {
         gbc.anchor = GridBagConstraints.CENTER;
         formPanel.add(submitButton, gbc);
 
-        submitButton.addActionListener(e -> {
-            ScholarshipAdvertisement ad = new ScholarshipAdvertisement(
-                titleField.getText(),
-                (String) categoryBox.getSelectedItem(),
-                (String) programBox.getSelectedItem(),
-                descriptionArea.getText(),
-                openingDatePicker.getDate(),
-                deadlineDatePicker.getDate()
-            );
-
-            String error = submitListener.publish(ad);
-            if (!error.isEmpty()) {
-                JOptionPane.showMessageDialog(this, error, "Invalid advertisement",
-                    JOptionPane.WARNING_MESSAGE);
-            } else {
-                JOptionPane.showMessageDialog(this, "Advertisement posted successfully");
-                dispose();
-            }
-        });
+        // View event handler: forwards every submit through one validation-and-handoff function.
+        submitButton.addActionListener(e -> submitAdvertisement());
 
         add(new JScrollPane(formPanel), BorderLayout.CENTER);
         setVisible(true);
+    }
+
+    /**
+     * View submission boundary: reads and validates the form, creates its Model, then calls the Controller.
+     * The Controller decides whether persistence succeeded; this View only presents the result.
+     */
+    private void submitAdvertisement() {
+        String category = categoryBox.getSelectedIndex() == 0
+            ? null
+            : (String) categoryBox.getSelectedItem();
+        String program = programBox.getSelectedIndex() == 0
+            ? null
+            : (String) programBox.getSelectedItem();
+        String error = ScholarshipAdvertisementInputValidatorView.validate(
+            titleField.getText(),
+            category,
+            program,
+            descriptionArea.getText(),
+            openingDatePicker.getDate(),
+            deadlineDatePicker.getDate()
+        );
+        if (!error.isEmpty()) {
+            JOptionPane.showMessageDialog(this, error, "Invalid advertisement",
+                JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        ScholarshipAdvertisementModel advertisement = new ScholarshipAdvertisementModel(
+            titleField.getText(),
+            category,
+            program,
+            descriptionArea.getText(),
+            openingDatePicker.getDate(),
+            deadlineDatePicker.getDate()
+        );
+        error = submitListener.publish(advertisement);
+        if (!error.isEmpty()) {
+            JOptionPane.showMessageDialog(this, error, "Invalid advertisement",
+                JOptionPane.WARNING_MESSAGE);
+        } else {
+            JOptionPane.showMessageDialog(this, "Advertisement posted successfully");
+            dispose();
+        }
     }
 }

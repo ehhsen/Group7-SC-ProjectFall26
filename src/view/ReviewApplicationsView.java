@@ -9,6 +9,7 @@ public class ReviewApplicationsView extends JFrame {
         new String[]{"Application ID", "Student", "Scholarship", "Status"},
         0
     ) {
+        /** View table rule: keeps application rows read-only until review data is integrated. */
         @Override
         public boolean isCellEditable(int row, int column) {
             return false;
@@ -38,6 +39,7 @@ public class ReviewApplicationsView extends JFrame {
     private final JTextArea reviewFeedback = new JTextArea(3, 30);
     private final JButton submitReviewButton = new JButton("Submit Review");
 
+    /** View constructor: builds the review screen while application data integration is pending. */
     public ReviewApplicationsView() {
         setTitle("Review Submitted Applications");
         setSize(1200, 760);
@@ -62,6 +64,7 @@ public class ReviewApplicationsView extends JFrame {
         setVisible(true);
     }
 
+    /** View helper: creates the applications list, search controls, and empty-state message. */
     private JPanel createApplicationsPanel() {
         JPanel panel = new JPanel(new BorderLayout(8, 8));
         panel.setBorder(BorderFactory.createTitledBorder("Submitted applications"));
@@ -92,6 +95,7 @@ public class ReviewApplicationsView extends JFrame {
         return panel;
     }
 
+    /** View helper: lays out applicant details, attachments, previews, and review controls. */
     private JPanel createApplicationDetailsPanel() {
         JPanel panel = new JPanel(new BorderLayout(8, 8));
         panel.setBorder(BorderFactory.createTitledBorder("Application details"));
@@ -164,6 +168,7 @@ public class ReviewApplicationsView extends JFrame {
         return panel;
     }
 
+    /** View helper: builds the disabled review form that will receive controller actions later. */
     private JPanel createReviewPanel() {
         JPanel panel = new JPanel(new GridBagLayout());
         panel.setBorder(BorderFactory.createTitledBorder("Submit review"));
@@ -199,6 +204,7 @@ public class ReviewApplicationsView extends JFrame {
         return panel;
     }
 
+    /** View helper: inserts a section heading into the applicant-details grid. */
     private int addSection(JPanel panel, GridBagConstraints gbc, int row, String title) {
         gbc.gridx = 0;
         gbc.gridy = row;
@@ -211,6 +217,7 @@ public class ReviewApplicationsView extends JFrame {
         return row + 1;
     }
 
+    /** View helper: adds a wide component spanning both columns of the details grid. */
     private void addWideDetail(JPanel panel, GridBagConstraints gbc, int row, Component component) {
         gbc.gridx = 0;
         gbc.gridy = row;
@@ -220,6 +227,7 @@ public class ReviewApplicationsView extends JFrame {
         gbc.gridwidth = 1;
     }
 
+    /** View helper: adds a labeled value row to the applicant-details grid. */
     private int addDetail(JPanel panel, GridBagConstraints gbc, int row, String label, JLabel value) {
         gbc.gridy = row;
         gbc.gridx = 0;

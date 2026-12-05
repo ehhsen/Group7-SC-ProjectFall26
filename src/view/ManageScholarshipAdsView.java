@@ -1,6 +1,6 @@
 package view;
 
-import model.ScholarshipAdvertisement;
+import model.ScholarshipAdvertisementModel;
 import javax.swing.*;
 import javax.swing.event.ListSelectionEvent;
 import javax.swing.table.DefaultTableModel;
@@ -8,25 +8,30 @@ import java.awt.*;
 import java.util.List;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
-import java.util.function.Supplier;
 import repository.DatabaseAccessException;
 
 public class ManageScholarshipAdsView extends JFrame {
     public interface Listener {
-        String validate(ScholarshipAdvertisement advertisement);
+        /** View-to-Controller query: loads the Models displayed in the table or after a refresh. */
+        List<ScholarshipAdvertisementModel> findAll();
 
-        boolean isStored(ScholarshipAdvertisement advertisement);
+        /** Controller callback: checks whether the selected advertisement remains in Model storage. */
+        boolean isStored(ScholarshipAdvertisementModel advertisement);
 
+        /** Controller callback: saves validated edit-form data and reports database errors. */
         String saveChanges(
-            ScholarshipAdvertisement selectedAdvertisement,
-            ScholarshipAdvertisement updatedAdvertisement
+            ScholarshipAdvertisementModel selectedAdvertisement,
+            ScholarshipAdvertisementModel updatedAdvertisement
         );
 
-        String unpublish(ScholarshipAdvertisement advertisement);
+        /** Controller callback: unpublishes and persists the selected advertisement. */
+        String unpublish(ScholarshipAdvertisementModel advertisement);
 
-        String republish(ScholarshipAdvertisement advertisement);
+        /** Controller callback: republishes and persists the selected advertisement. */
+        String republish(ScholarshipAdvertisementModel advertisement);
 
-        String delete(ScholarshipAdvertisement advertisement);
+        /** Controller callback: deletes the selected advertisement from persistent Model storage. */
+        String delete(ScholarshipAdvertisementModel advertisement);
     }
 
     private static final DateTimeFormatter DATE_FORMAT =
@@ -36,13 +41,14 @@ public class ManageScholarshipAdsView extends JFrame {
         new String[]{"Title", "Category", "Program", "Opening Date", "Deadline", "Status"},
         0
     ) {
+        /** View table rule: keeps the advertisement listing read-only. */
         @Override
         public boolean isCellEditable(int row, int column) {
             return false;
         }
     };
     private final JTable adsTable = new JTable(adsModel);
-    private final ArrayList<ScholarshipAdvertisement> displayedAds = new ArrayList<>();
+    private final ArrayList<ScholarshipAdvertisementModel> displayedAds = new ArrayList<>();
     private final CardLayout adsCards = new CardLayout();
     private final JPanel adsListPanel = new JPanel(adsCards);
     private final JLabel emptyStateLabel = new JLabel("No scholarship advertisements have been created.",
@@ -53,28 +59,25 @@ public class ManageScholarshipAdsView extends JFrame {
     private final JComboBox<String> programBox =
         createUnselectedComboBox("BS", "MS", "MPhil", "PhD");
     private final JTextArea descriptionArea = new JTextArea(5, 24);
-    private final CalendarDatePicker openingDatePicker = new CalendarDatePicker();
-    private final CalendarDatePicker deadlineDatePicker = new CalendarDatePicker();
+    private final CalendarDatePickerView openingDatePicker = new CalendarDatePickerView();
+    private final CalendarDatePickerView deadlineDatePicker = new CalendarDatePickerView();
     private final JButton saveButton = new JButton("Save Changes");
     private final JButton unpublishButton = new JButton("Unpublish");
     private final JButton republishButton = new JButton("Republish");
     private final JButton deleteButton = new JButton("Delete Ad");
-    private final Supplier<List<ScholarshipAdvertisement>> advertisementsProvider;
     private final Listener listener;
-    private ScholarshipAdvertisement selectedAd;
+    private ScholarshipAdvertisementModel selectedAd;
     private boolean refreshingTable;
 
+    /** View helper: creates an editor dropdown with no selected value so form validation can require one. */
     private static JComboBox<String> createUnselectedComboBox(String... options) {
         JComboBox<String> comboBox = new JComboBox<>(options);
         comboBox.setSelectedIndex(-1);
         return comboBox;
     }
 
-    public ManageScholarshipAdsView(
-        Supplier<List<ScholarshipAdvertisement>> advertisementsProvider,
-        Listener listener
-    ) {
-        this.advertisementsProvider = advertisementsProvider;
+    /** View constructor: wires loading and user actions to the management Controller. */
+    public ManageScholarshipAdsView(Listener listener) {
         this.listener = listener;
         setTitle("Manage Scholarship Ads");
         setSize(1100, 720);
@@ -101,6 +104,7 @@ public class ManageScholarshipAdsView extends JFrame {
         splitPane.setBorder(BorderFactory.createEmptyBorder(0, 10, 10, 10));
         add(splitPane, BorderLayout.CENTER);
 
+        // View event handlers: send button actions into the corresponding View workflows.
         saveButton.addActionListener(e -> saveChanges());
         unpublishButton.addActionListener(e -> unpublishSelectedAd());
         republishButton.addActionListener(e -> republishSelectedAd());
@@ -111,6 +115,7 @@ public class ManageScholarshipAdsView extends JFrame {
         setVisible(true);
     }
 
+    /** View helper: lays out editable fields and action buttons for one selected advertisement. */
     private JPanel createEditorPanel() {
         JPanel editor = new JPanel(new BorderLayout(8, 8));
         editor.setBorder(BorderFactory.createTitledBorder("Advertisement details"));
@@ -121,14 +126,14 @@ public class ManageScholarshipAdsView extends JFrame {
         gbc.fill = GridBagConstraints.HORIZONTAL;
         gbc.weightx = 0;
 
-        addField(fields, gbc, 0, "Title (max " + ScholarshipAdvertisement.MAX_TITLE_LENGTH
+        addField(fields, gbc, 0, "Title (max " + ScholarshipAdvertisementModel.MAX_TITLE_LENGTH
             + " characters):", titleField);
         addField(fields, gbc, 1, "Category:", categoryBox);
         addField(fields, gbc, 2, "Program:", programBox);
 
         descriptionArea.setLineWrap(true);
         descriptionArea.setWrapStyleWord(true);
-        addField(fields, gbc, 3, "Description (max " + ScholarshipAdvertisement.MAX_DESCRIPTION_LENGTH
+        addField(fields, gbc, 3, "Description (max " + ScholarshipAdvertisementModel.MAX_DESCRIPTION_LENGTH
             + " characters):", new JScrollPane(descriptionArea));
         addField(fields, gbc, 4, "Opening Date:", openingDatePicker);
         addField(fields, gbc, 5, "Application Deadline:", deadlineDatePicker);
@@ -143,6 +148,7 @@ public class ManageScholarshipAdsView extends JFrame {
         return editor;
     }
 
+    /** View helper: places a field label and component into a row of the editor grid. */
     private void addField(JPanel panel, GridBagConstraints gbc, int row, String label, Component field) {
         gbc.gridy = row;
         gbc.gridx = 0;
@@ -153,6 +159,7 @@ public class ManageScholarshipAdsView extends JFrame {
         panel.add(field, gbc);
     }
 
+    /** View event handler: copies the selected table Model into the edit controls. */
     private void onAdSelected(ListSelectionEvent event) {
         if (event.getValueIsAdjusting() || refreshingTable) {
             return;
@@ -177,25 +184,36 @@ public class ManageScholarshipAdsView extends JFrame {
         deleteButton.setEnabled(true);
     }
 
+    /** View action: validates edited form data, asks the Controller to persist it, and refreshes the list. */
     private void saveChanges() {
         if (!ensureSelectedAdStored()) {
             return;
         }
 
-        ScholarshipAdvertisement updatedAd = new ScholarshipAdvertisement(
+        String category = (String) categoryBox.getSelectedItem();
+        String program = (String) programBox.getSelectedItem();
+        String validationError = ScholarshipAdvertisementInputValidatorView.validate(
             titleField.getText(),
-            (String) categoryBox.getSelectedItem(),
-            (String) programBox.getSelectedItem(),
+            category,
+            program,
             descriptionArea.getText(),
             openingDatePicker.getDate(),
             deadlineDatePicker.getDate()
         );
-        String validationError = listener.validate(updatedAd);
         if (!validationError.isEmpty()) {
             JOptionPane.showMessageDialog(this, validationError, "Invalid advertisement",
                 JOptionPane.WARNING_MESSAGE);
             return;
         }
+
+        ScholarshipAdvertisementModel updatedAd = new ScholarshipAdvertisementModel(
+            titleField.getText(),
+            category,
+            program,
+            descriptionArea.getText(),
+            openingDatePicker.getDate(),
+            deadlineDatePicker.getDate()
+        );
 
         int confirmation = JOptionPane.showConfirmDialog(
             this,
@@ -220,6 +238,7 @@ public class ManageScholarshipAdsView extends JFrame {
         JOptionPane.showMessageDialog(this, "Advertisement updated successfully.");
     }
 
+    /** View action: confirms an unpublish request and delegates the state change to the Controller. */
     private void unpublishSelectedAd() {
         if (!ensureSelectedAdStored() || !selectedAd.isPublished()) {
             return;
@@ -244,6 +263,7 @@ public class ManageScholarshipAdsView extends JFrame {
         }
     }
 
+    /** View action: confirms republishing and delegates persistence to the Controller. */
     private void republishSelectedAd() {
         if (!ensureSelectedAdStored() || selectedAd.isPublished()) {
             return;
@@ -269,6 +289,7 @@ public class ManageScholarshipAdsView extends JFrame {
         }
     }
 
+    /** View action: confirms deletion and asks the Controller to remove the Model from storage. */
     private void deleteSelectedAd() {
         if (!ensureSelectedAdStored()) {
             return;
@@ -295,10 +316,11 @@ public class ManageScholarshipAdsView extends JFrame {
         }
     }
 
+    /** View-to-Controller request: reloads table Models through the Controller and displays load errors. */
     private void refreshAdsTable() {
-        List<ScholarshipAdvertisement> advertisements;
+        List<ScholarshipAdvertisementModel> advertisements;
         try {
-            advertisements = advertisementsProvider.get();
+            advertisements = listener.findAll();
         } catch (DatabaseAccessException exception) {
             showOperationError("Could not load scholarship advertisements: " + exception.getMessage());
             return;
@@ -307,7 +329,7 @@ public class ManageScholarshipAdsView extends JFrame {
         try {
             adsModel.setRowCount(0);
             displayedAds.clear();
-            for (ScholarshipAdvertisement advertisement : advertisements) {
+            for (ScholarshipAdvertisementModel advertisement : advertisements) {
                 displayedAds.add(advertisement);
                 adsModel.addRow(new Object[]{
                     advertisement.getTitle(),
@@ -328,13 +350,15 @@ public class ManageScholarshipAdsView extends JFrame {
         }
     }
 
-    private void selectAd(ScholarshipAdvertisement advertisement) {
+    /** View helper: reselects an advertisement after a successful refresh. */
+    private void selectAd(ScholarshipAdvertisementModel advertisement) {
         int row = displayedAds.indexOf(advertisement);
         if (row >= 0) {
             adsTable.setRowSelectionInterval(row, row);
         }
     }
 
+    /** View helper: clears edit fields and disables actions when no advertisement is selected. */
     private void clearEditor() {
         titleField.setText("");
         categoryBox.setSelectedIndex(-1);
@@ -348,6 +372,7 @@ public class ManageScholarshipAdsView extends JFrame {
         deleteButton.setEnabled(false);
     }
 
+    /** View guard: asks the Controller to verify selection before an operation touches stored data. */
     private boolean ensureSelectedAdStored() {
         if (selectedAd == null) {
             JOptionPane.showMessageDialog(this, "Select a scholarship advertisement first.",
@@ -369,6 +394,7 @@ public class ManageScholarshipAdsView extends JFrame {
         return false;
     }
 
+    /** View feedback: displays a persistence or operation failure to the user. */
     private void showOperationError(String message) {
         JOptionPane.showMessageDialog(this, message, "Operation not completed",
             JOptionPane.WARNING_MESSAGE);

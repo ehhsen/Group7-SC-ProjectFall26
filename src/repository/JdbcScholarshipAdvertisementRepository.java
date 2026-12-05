@@ -8,19 +8,21 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
-import model.ScholarshipAdvertisement;
+import model.ScholarshipAdvertisementModel;
 
+/** MVC Model persistence implementation: reads and writes advertisement Models through JDBC. */
 public class JdbcScholarshipAdvertisementRepository
         implements ScholarshipAdvertisementRepository {
     private static final String SELECT_COLUMNS =
         "advertisement_id, title, category, program, description, opening_date, "
             + "application_deadline, is_published";
 
+    /** Model persistence read: loads database rows and maps them to advertisement Models. */
     @Override
-    public List<ScholarshipAdvertisement> findAll() {
+    public List<ScholarshipAdvertisementModel> findAll() {
         String sql = "SELECT " + SELECT_COLUMNS + " FROM scholarship_advertisements "
             + "ORDER BY advertisement_id";
-        List<ScholarshipAdvertisement> advertisements = new ArrayList<>();
+        List<ScholarshipAdvertisementModel> advertisements = new ArrayList<>();
         try (Connection connection = DatabaseConnection.getConnection();
              PreparedStatement statement = connection.prepareStatement(sql);
              ResultSet results = statement.executeQuery()) {
@@ -33,8 +35,9 @@ public class JdbcScholarshipAdvertisementRepository
         }
     }
 
+    /** Model persistence check: queries whether a Model's database ID still exists. */
     @Override
-    public boolean contains(ScholarshipAdvertisement advertisement) {
+    public boolean contains(ScholarshipAdvertisementModel advertisement) {
         if (advertisement == null || advertisement.getDatabaseId() == 0) {
             return false;
         }
@@ -50,8 +53,9 @@ public class JdbcScholarshipAdvertisementRepository
         }
     }
 
+    /** Model persistence write: inserts new Models or updates existing rows and fails on database errors. */
     @Override
-    public void save(ScholarshipAdvertisement advertisement) {
+    public void save(ScholarshipAdvertisementModel advertisement) {
         if (advertisement == null) {
             throw new IllegalArgumentException("Scholarship advertisement is required.");
         }
@@ -62,8 +66,9 @@ public class JdbcScholarshipAdvertisementRepository
         }
     }
 
+    /** Model persistence write: removes the matching database row and reports whether it existed. */
     @Override
-    public boolean delete(ScholarshipAdvertisement advertisement) {
+    public boolean delete(ScholarshipAdvertisementModel advertisement) {
         if (advertisement == null || advertisement.getDatabaseId() == 0) {
             return false;
         }
@@ -77,7 +82,8 @@ public class JdbcScholarshipAdvertisementRepository
         }
     }
 
-    private void insert(ScholarshipAdvertisement advertisement) {
+    /** Model persistence check: confirms one insert and a generated database ID before returning success. */
+    private void insert(ScholarshipAdvertisementModel advertisement) {
         String sql = "INSERT INTO scholarship_advertisements "
             + "(title, category, program, description, opening_date, application_deadline, is_published) "
             + "VALUES (?, ?, ?, ?, ?, ?, ?)";
@@ -85,7 +91,13 @@ public class JdbcScholarshipAdvertisementRepository
              PreparedStatement statement =
                  connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             bindAdvertisement(statement, advertisement);
-            statement.executeUpdate();
+            // Model persistence check: require MySQL to confirm exactly one inserted row.
+            if (statement.executeUpdate() != 1) {
+                throw new DatabaseAccessException(
+                    "The database did not insert the scholarship advertisement."
+                );
+            }
+            // Model persistence check: require the generated primary key before reporting success.
             try (ResultSet generatedKeys = statement.getGeneratedKeys()) {
                 if (!generatedKeys.next()) {
                     throw new DatabaseAccessException(
@@ -99,7 +111,8 @@ public class JdbcScholarshipAdvertisementRepository
         }
     }
 
-    private void update(ScholarshipAdvertisement advertisement) {
+    /** Model persistence write: updates all stored fields for an existing advertisement row. */
+    private void update(ScholarshipAdvertisementModel advertisement) {
         String sql = "UPDATE scholarship_advertisements SET title = ?, category = ?, program = ?, "
             + "description = ?, opening_date = ?, application_deadline = ?, is_published = ? "
             + "WHERE advertisement_id = ?";
@@ -113,9 +126,10 @@ public class JdbcScholarshipAdvertisementRepository
         }
     }
 
+    /** JDBC helper: binds Model fields to the prepared statement in table-column order. */
     private void bindAdvertisement(
         PreparedStatement statement,
-        ScholarshipAdvertisement advertisement
+        ScholarshipAdvertisementModel advertisement
     ) throws SQLException {
         statement.setString(1, advertisement.getTitle());
         statement.setString(2, advertisement.getCategory());
@@ -126,8 +140,9 @@ public class JdbcScholarshipAdvertisementRepository
         statement.setBoolean(7, advertisement.isPublished());
     }
 
-    private ScholarshipAdvertisement mapAdvertisement(ResultSet results) throws SQLException {
-        return new ScholarshipAdvertisement(
+    /** JDBC mapper: converts the current result-set row into an advertisement Model. */
+    private ScholarshipAdvertisementModel mapAdvertisement(ResultSet results) throws SQLException {
+        return new ScholarshipAdvertisementModel(
             results.getLong("advertisement_id"),
             results.getString("title"),
             results.getString("category"),

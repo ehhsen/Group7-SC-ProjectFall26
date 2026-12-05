@@ -8,9 +8,11 @@ public final class DatabaseConnection {
     private static final String DATABASE_URL =
         "jdbc:mysql://localhost:3306/scholars_home";
 
+    /** Utility constructor: prevents instances because the connection provider is static. */
     private DatabaseConnection() {
     }
 
+    /** Model persistence utility: opens MySQL using credentials from local environment variables. */
     public static Connection getConnection() throws SQLException {
         String username = System.getenv("SCHOLARSHOME_DB_USER");
         String password = System.getenv("SCHOLARSHOME_DB_PASSWORD");

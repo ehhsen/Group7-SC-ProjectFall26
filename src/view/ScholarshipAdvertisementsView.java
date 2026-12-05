@@ -1,6 +1,6 @@
 package view;
 
-import model.ScholarshipAdvertisement;
+import model.ScholarshipAdvertisementModel;
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
@@ -9,10 +9,15 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.function.Supplier;
 import repository.DatabaseAccessException;
 
 public class ScholarshipAdvertisementsView extends JFrame {
+    /** View-to-Controller callback used to load or refresh advertisement Models. */
+    @FunctionalInterface
+    public interface AdvertisementLoader {
+        List<ScholarshipAdvertisementModel> load();
+    }
+
     private static final DateTimeFormatter DATE_FORMAT =
         DateTimeFormatter.ofPattern("MMM d, yyyy");
 
@@ -23,8 +28,8 @@ public class ScholarshipAdvertisementsView extends JFrame {
         new JComboBox<>(new String[]{"All categories", "Need-Based", "Merit-Based"});
     private final JComboBox<String> programFilter =
         new JComboBox<>(new String[]{"All programs", "BS", "MS", "MPhil", "PhD"});
-    private final CalendarDatePicker openingDateFilter = new CalendarDatePicker();
-    private final CalendarDatePicker deadlineDateFilter = new CalendarDatePicker();
+    private final CalendarDatePickerView openingDateFilter = new CalendarDatePickerView();
+    private final CalendarDatePickerView deadlineDateFilter = new CalendarDatePickerView();
     private final JComboBox<String> filterType = new JComboBox<>(new String[]{
         "Choose a filter...", "Title", "Category", "Program", "Opening date", "Deadline"
     });
@@ -33,21 +38,23 @@ public class ScholarshipAdvertisementsView extends JFrame {
     private final CardLayout listingsCardLayout = new CardLayout();
     private final JPanel listingsPanel = new JPanel(listingsCardLayout);
     private final JLabel emptyStateLabel = new JLabel("", SwingConstants.CENTER);
-    private final Supplier<List<ScholarshipAdvertisement>> advertisementsProvider;
-    private List<ScholarshipAdvertisement> cachedAdvertisements = new ArrayList<>();
+    private final AdvertisementLoader advertisementLoader;
+    private List<ScholarshipAdvertisementModel> cachedAdvertisements = new ArrayList<>();
 
+    /** View constructor: creates the available-ad screen using data supplied by the controller. */
     public ScholarshipAdvertisementsView(
-        Supplier<List<ScholarshipAdvertisement>> advertisementsProvider
+        AdvertisementLoader advertisementLoader
     ) {
-        this(false, advertisementsProvider);
+        this(false, advertisementLoader);
     }
 
+    /** View constructor: configures the shared list screen for available or previous advertisements. */
     protected ScholarshipAdvertisementsView(
         boolean showPreviousAds,
-        Supplier<List<ScholarshipAdvertisement>> advertisementsProvider
+        AdvertisementLoader advertisementLoader
     ) {
         this.showPreviousAds = showPreviousAds;
-        this.advertisementsProvider = advertisementsProvider;
+        this.advertisementLoader = advertisementLoader;
         String screenTitle = showPreviousAds
             ? "Previous Scholarship Advertisements"
             : "Available Scholarship Advertisements";
@@ -69,6 +76,7 @@ public class ScholarshipAdvertisementsView extends JFrame {
             new String[]{"Title", "Category", "Program", "Description", "Opening Date", "Deadline"},
             0
         ) {
+            /** View table rule: keeps result rows read-only. */
             @Override
             public boolean isCellEditable(int row, int column) {
                 return false;
@@ -87,6 +95,7 @@ public class ScholarshipAdvertisementsView extends JFrame {
         detailsArea.setLineWrap(true);
         detailsArea.setWrapStyleWord(true);
         detailsArea.setText("Select an advertisement to view its description.");
+        // View event handler: displays the description belonging to the selected table row.
         advertisementsTable.getSelectionModel().addListSelectionListener(e -> {
             if (!e.getValueIsAdjusting()) {
                 int selectedRow = advertisementsTable.getSelectedRow();
@@ -106,30 +115,36 @@ public class ScholarshipAdvertisementsView extends JFrame {
         add(bottomPanel, BorderLayout.SOUTH);
 
         titleFilter.getDocument().addDocumentListener(new javax.swing.event.DocumentListener() {
+            /** View event handler: reapplies filters when the user types a title query. */
             @Override
             public void insertUpdate(javax.swing.event.DocumentEvent e) {
                 applyFilters();
             }
 
+            /** View event handler: reapplies filters when the title query is shortened or cleared. */
             @Override
             public void removeUpdate(javax.swing.event.DocumentEvent e) {
                 applyFilters();
             }
 
+            /** View event handler: handles styled-document changes by reapplying visible filters. */
             @Override
             public void changedUpdate(javax.swing.event.DocumentEvent e) {
                 applyFilters();
             }
         });
+        // View event handlers: refresh filter results whenever a category, program, or date changes.
         categoryFilter.addActionListener(e -> applyFilters());
         programFilter.addActionListener(e -> applyFilters());
         openingDateFilter.setOnDateChanged(this::applyFilters);
         deadlineDateFilter.setOnDateChanged(this::applyFilters);
 
         refreshAdvertisements();
+        // View timer callback: periodically reloads Model data so newly published ads appear.
         Timer refreshTimer = new Timer(60_000, e -> refreshAdvertisements());
         refreshTimer.start();
         addWindowListener(new java.awt.event.WindowAdapter() {
+            /** View lifecycle callback: stops the periodic refresh timer when this window closes. */
             @Override
             public void windowClosed(java.awt.event.WindowEvent e) {
                 refreshTimer.stop();
@@ -138,6 +153,7 @@ public class ScholarshipAdvertisementsView extends JFrame {
         setVisible(true);
     }
 
+    /** View helper: builds filter controls and connects their choices to the visible results. */
     private JPanel createFilterPanel() {
         JPanel filterPanel = new JPanel(new BorderLayout(8, 0));
         filterPanel.add(new JLabel("Filter by:"), BorderLayout.WEST);
@@ -147,6 +163,7 @@ public class ScholarshipAdvertisementsView extends JFrame {
         filterType.addActionListener(e -> showSelectedFilter());
 
         JButton clearFiltersButton = new JButton("Clear filters");
+        // View event handler: resets every filter control and refreshes the result list.
         clearFiltersButton.addActionListener(e -> {
             titleFilter.setText("");
             categoryFilter.setSelectedIndex(0);
@@ -168,6 +185,7 @@ public class ScholarshipAdvertisementsView extends JFrame {
         return panel;
     }
 
+    /** View action: displays the filter input that matches the currently selected filter type. */
     private void showSelectedFilter() {
         selectedFilterPanel.removeAll();
         String selection = (String) filterType.getSelectedItem();
@@ -186,14 +204,16 @@ public class ScholarshipAdvertisementsView extends JFrame {
         selectedFilterPanel.repaint();
     }
 
+    /** View helper: places a filter label and its input control into the filter panel. */
     private void addFilterControl(String label, Component control) {
         selectedFilterPanel.add(new JLabel(label), BorderLayout.WEST);
         selectedFilterPanel.add(control, BorderLayout.CENTER);
     }
 
+    /** View-to-Controller request: asks the controller to reload Models and presents any database error. */
     private void refreshAdvertisements() {
         try {
-            cachedAdvertisements = advertisementsProvider.get();
+            cachedAdvertisements = advertisementLoader.load();
         } catch (DatabaseAccessException exception) {
             JOptionPane.showMessageDialog(
                 this,
@@ -206,6 +226,7 @@ public class ScholarshipAdvertisementsView extends JFrame {
         applyFilters();
     }
 
+    /** View presentation: filters the cached Model data and updates the table and empty-state message. */
     private void applyFilters() {
         advertisementsModel.setRowCount(0);
         String titleQuery = titleFilter.getText().trim().toLowerCase(Locale.ROOT);
@@ -233,7 +254,7 @@ public class ScholarshipAdvertisementsView extends JFrame {
             ? "Active filters: none"
             : "Active filters: " + String.join(" | ", activeFilters));
 
-        for (ScholarshipAdvertisement advertisement : cachedAdvertisements) {
+        for (ScholarshipAdvertisementModel advertisement : cachedAdvertisements) {
             boolean expired = advertisement.getApplicationDeadline().isBefore(LocalDate.now());
             if (!advertisement.isPublished()
                 || expired != showPreviousAds
