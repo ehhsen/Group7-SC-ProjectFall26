@@ -108,6 +108,25 @@ The `repository.advertisements.ScholarshipAdvertisementRepository` interface is 
 - Model and UI helper names use role suffixes where helpful, such as `ScholarshipAdvertisementModel`, `ScholarshipAdvertisementValidator`, and `CalendarDatePickerView`.
 - Methods and variables use `lowerCamelCase`; constants use `UPPER_SNAKE_CASE`.
 - Listener interfaces describe View-to-Controller callbacks; repository interfaces describe the persistence contract.
+## Architecture
+
+The application follows MVC with separate model, view, controller, and repository layers:
+
+- `model/` contains users, scholarships, and application submission data.
+- The Swing views are in `view/login/`, `view/scholarships/`, and `view/application/`.
+- `controller/` handles authentication, application validation/submission, scholarship filtering, and screen navigation.
+- `repository/` provides demo user lookup, active scholarship database access, and email-domain lookup.
+- `Theme/` and `Source/` contain shared Swing styling and window-launch utilities.
+
+Compile the complete application and start the login workflow with:
+
+```sh
+mkdir -p out
+javac -d out $(find . -name '*.java' -print)
+java -cp out view.login.Main
+```
+
+Scholarship database settings can be supplied through `SCHOLARSHIP_DB_URL`, `SCHOLARSHIP_DB_USER`, and `SCHOLARSHIP_DB_PASSWORD`. The default connection targets a local MySQL database named `scholarship_db`; sample scholarships are shown if it is unavailable. Login accounts remain demo data, and application submissions currently generate a tracking ID without database persistence.
 
 ## GitHub Repository
 https://github.com/mkhizar06/Group7-SC-ProjectFall26
