@@ -6,7 +6,7 @@ import java.sql.SQLException;
 
 public final class DatabaseConnection {
     private static final String DATABASE_URL =
-        "jdbc:mysql://localhost:3306/scholars_home";
+        "jdbc:mysql://127.0.0.1:3307/scholars_home";
 
     /** Utility constructor: prevents instances because the connection provider is static. */
     private DatabaseConnection() {

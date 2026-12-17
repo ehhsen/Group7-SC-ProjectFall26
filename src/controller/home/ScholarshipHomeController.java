@@ -1,7 +1,12 @@
-package controller;
+package controller.home;
 
-import repository.ScholarshipAdvertisementRepository;
-import view.ScholarshipHomeView;
+import controller.advertise.AdvertiseScholarshipController;
+import controller.browse.ScholarshipAdvertisementsController;
+import controller.manage.ManageScholarshipAdsController;
+import controller.merit.CalculateMeritController;
+import controller.review.ReviewApplicationsController;
+import repository.advertisements.ScholarshipAdvertisementRepository;
+import view.home.ScholarshipHomeView;
 
 /** Controller for home-screen navigation; opens the Controller for each selected use case. */
 public final class ScholarshipHomeController implements ScholarshipHomeView.NavigationListener {

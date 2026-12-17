@@ -1,7 +1,9 @@
 @echo off
-setlocal
+setlocal EnableDelayedExpansion
 if not exist bin mkdir bin
-javac -d bin -cp "lib\*;bin" src\model\*.java src\repository\*.java src\database\*.java src\controller\*.java src\view\*.java
+set SOURCES=
+for /r src %%F in (*.java) do set SOURCES=!SOURCES! "%%F"
+javac -d bin -cp "lib\*;bin" !SOURCES!
 if errorlevel 1 (
     echo Compilation failed. Check the errors above.
     exit /b 1

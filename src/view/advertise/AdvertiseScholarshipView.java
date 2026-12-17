@@ -1,8 +1,9 @@
-package view;
+package view.advertise;
 
-import model.ScholarshipAdvertisementModel;
+import model.advertise.ScholarshipAdvertisementModel;
 import javax.swing.*;
 import java.awt.*;
+import view.shared.CalendarDatePickerView;
 
 // Input screen for the Advertise Scholarships use case
 public class AdvertiseScholarshipView extends JFrame {
@@ -94,8 +95,8 @@ public class AdvertiseScholarshipView extends JFrame {
     }
 
     /**
-     * View submission boundary: reads and validates the form, creates its Model, then calls the Controller.
-     * The Controller decides whether persistence succeeded; this View only presents the result.
+     * View submission boundary: reads the form, creates its Model, then calls the Controller.
+     * The Controller validates and persists it; this View only presents the result.
      */
     private void submitAdvertisement() {
         String category = categoryBox.getSelectedIndex() == 0
@@ -104,20 +105,6 @@ public class AdvertiseScholarshipView extends JFrame {
         String program = programBox.getSelectedIndex() == 0
             ? null
             : (String) programBox.getSelectedItem();
-        String error = ScholarshipAdvertisementInputValidatorView.validate(
-            titleField.getText(),
-            category,
-            program,
-            descriptionArea.getText(),
-            openingDatePicker.getDate(),
-            deadlineDatePicker.getDate()
-        );
-        if (!error.isEmpty()) {
-            JOptionPane.showMessageDialog(this, error, "Invalid advertisement",
-                JOptionPane.WARNING_MESSAGE);
-            return;
-        }
-
         ScholarshipAdvertisementModel advertisement = new ScholarshipAdvertisementModel(
             titleField.getText(),
             category,
@@ -126,7 +113,7 @@ public class AdvertiseScholarshipView extends JFrame {
             openingDatePicker.getDate(),
             deadlineDatePicker.getDate()
         );
-        error = submitListener.publish(advertisement);
+        String error = submitListener.publish(advertisement);
         if (!error.isEmpty()) {
             JOptionPane.showMessageDialog(this, error, "Invalid advertisement",
                 JOptionPane.WARNING_MESSAGE);

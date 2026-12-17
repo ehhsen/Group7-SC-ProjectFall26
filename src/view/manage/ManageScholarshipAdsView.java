@@ -1,6 +1,7 @@
-package view;
+package view.manage;
 
-import model.ScholarshipAdvertisementModel;
+import model.advertise.ScholarshipAdvertisementModel;
+import model.manage.ScholarshipAdvertisementEditModel;
 import javax.swing.*;
 import javax.swing.event.ListSelectionEvent;
 import javax.swing.table.DefaultTableModel;
@@ -9,6 +10,7 @@ import java.util.List;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import repository.DatabaseAccessException;
+import view.shared.CalendarDatePickerView;
 
 public class ManageScholarshipAdsView extends JFrame {
     public interface Listener {
@@ -21,7 +23,7 @@ public class ManageScholarshipAdsView extends JFrame {
         /** Controller callback: saves validated edit-form data and reports database errors. */
         String saveChanges(
             ScholarshipAdvertisementModel selectedAdvertisement,
-            ScholarshipAdvertisementModel updatedAdvertisement
+            ScholarshipAdvertisementEditModel updatedAdvertisement
         );
 
         /** Controller callback: unpublishes and persists the selected advertisement. */
@@ -184,7 +186,7 @@ public class ManageScholarshipAdsView extends JFrame {
         deleteButton.setEnabled(true);
     }
 
-    /** View action: validates edited form data, asks the Controller to persist it, and refreshes the list. */
+    /** View action: packages edited fields, asks the Controller to persist them, and refreshes the list. */
     private void saveChanges() {
         if (!ensureSelectedAdStored()) {
             return;
@@ -192,21 +194,7 @@ public class ManageScholarshipAdsView extends JFrame {
 
         String category = (String) categoryBox.getSelectedItem();
         String program = (String) programBox.getSelectedItem();
-        String validationError = ScholarshipAdvertisementInputValidatorView.validate(
-            titleField.getText(),
-            category,
-            program,
-            descriptionArea.getText(),
-            openingDatePicker.getDate(),
-            deadlineDatePicker.getDate()
-        );
-        if (!validationError.isEmpty()) {
-            JOptionPane.showMessageDialog(this, validationError, "Invalid advertisement",
-                JOptionPane.WARNING_MESSAGE);
-            return;
-        }
-
-        ScholarshipAdvertisementModel updatedAd = new ScholarshipAdvertisementModel(
+        ScholarshipAdvertisementEditModel updatedAd = new ScholarshipAdvertisementEditModel(
             titleField.getText(),
             category,
             program,

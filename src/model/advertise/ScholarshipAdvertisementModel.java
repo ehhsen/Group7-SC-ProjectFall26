@@ -1,10 +1,11 @@
-package model;
+package model.advertise;
 
 import java.time.LocalDate;
 
 /** MVC Model: holds one scholarship advertisement and its publication state, without UI or JDBC code. */
 public class ScholarshipAdvertisementModel {
-    public static final int MAX_TITLE_LENGTH = 100;
+    public static final int MIN_TITLE_LENGTH = 1;
+    public static final int MAX_TITLE_LENGTH = 50;
     public static final int MAX_DESCRIPTION_LENGTH = 2000;
 
     private String title;

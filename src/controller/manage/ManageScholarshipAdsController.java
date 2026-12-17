@@ -1,9 +1,11 @@
-package controller;
+package controller.manage;
 
-import model.ScholarshipAdvertisementModel;
+import model.advertise.ScholarshipAdvertisementModel;
+import model.advertise.ScholarshipAdvertisementValidator;
+import model.manage.ScholarshipAdvertisementEditModel;
 import repository.DatabaseAccessException;
-import repository.ScholarshipAdvertisementRepository;
-import view.ManageScholarshipAdsView;
+import repository.advertisements.ScholarshipAdvertisementRepository;
+import view.manage.ManageScholarshipAdsView;
 import java.util.List;
 
 /** Controller for advertisement management: coordinates View actions and repository updates. */
@@ -41,10 +43,21 @@ public final class ManageScholarshipAdsController implements ManageScholarshipAd
     @Override
     public String saveChanges(
         ScholarshipAdvertisementModel selectedAdvertisement,
-        ScholarshipAdvertisementModel updatedAdvertisement
+        ScholarshipAdvertisementEditModel updatedAdvertisement
     ) {
         if (updatedAdvertisement == null) {
             return "Updated advertisement details are missing";
+        }
+        String validationError = ScholarshipAdvertisementValidator.validate(
+            updatedAdvertisement.getTitle(),
+            updatedAdvertisement.getCategory(),
+            updatedAdvertisement.getProgram(),
+            updatedAdvertisement.getDescription(),
+            updatedAdvertisement.getOpeningDate(),
+            updatedAdvertisement.getApplicationDeadline()
+        );
+        if (!validationError.isEmpty()) {
+            return validationError;
         }
         try {
             if (!advertisementRepository.contains(selectedAdvertisement)) {
@@ -61,7 +74,7 @@ public final class ManageScholarshipAdsController implements ManageScholarshipAd
             selectedAdvertisement.getOpeningDate(),
             selectedAdvertisement.getApplicationDeadline()
         );
-        selectedAdvertisement.updateFrom(updatedAdvertisement);
+        selectedAdvertisement.updateFrom(updatedAdvertisement.toAdvertisementModel());
         try {
             advertisementRepository.save(selectedAdvertisement);
             return "";

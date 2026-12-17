@@ -1,6 +1,7 @@
-package repository;
+package repository.advertisements;
 
 import database.DatabaseConnection;
+import repository.DatabaseAccessException;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -8,7 +9,7 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
-import model.ScholarshipAdvertisementModel;
+import model.advertise.ScholarshipAdvertisementModel;
 
 /** MVC Model persistence implementation: reads and writes advertisement Models through JDBC. */
 public class JdbcScholarshipAdvertisementRepository

@@ -1,8 +1,9 @@
-package controller;
+package controller.application;
 
+import controller.home.ScholarshipHomeController;
 import javax.swing.SwingUtilities;
-import repository.JdbcScholarshipAdvertisementRepository;
-import repository.ScholarshipAdvertisementRepository;
+import repository.advertisements.JdbcScholarshipAdvertisementRepository;
+import repository.advertisements.ScholarshipAdvertisementRepository;
 
 /** Application bootstrap Controller: wires the repository and launches the home-screen flow. */
 public final class ScholarshipApplicationController {

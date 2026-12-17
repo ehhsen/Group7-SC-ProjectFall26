@@ -1,23 +1,22 @@
-package view;
+package model.advertise;
 
 import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.List;
-import model.ScholarshipAdvertisementModel;
 
-/** MVC View helper: validates form format and date rules before a Model reaches the controller. */
-public final class ScholarshipAdvertisementInputValidatorView {
+/** Model validation: applies advertisement domain rules before a controller persists the Model. */
+public final class ScholarshipAdvertisementValidator {
     private static final List<String> VALID_CATEGORIES =
         Arrays.asList("Need-Based", "Merit-Based");
     private static final List<String> VALID_PROGRAMS =
         Arrays.asList("BS", "MS", "MPhil", "PhD");
 
-    /** Utility constructor: prevents instances because form validation is a stateless View operation. */
-    private ScholarshipAdvertisementInputValidatorView() {
+    /** Utility constructor: prevents instances because validation is stateless. */
+    private ScholarshipAdvertisementValidator() {
     }
 
     /**
-     * View validation: checks required values, allowed selections, text format, length, and dates.
+     * Model validation: checks required values, allowed selections, text format, length, and dates.
      * Returns an empty string when the form input is valid, otherwise a user-facing error.
      */
     public static String validate(
@@ -32,6 +31,10 @@ public final class ScholarshipAdvertisementInputValidatorView {
         // View format check: a title is required.
         if (normalizedTitle.isEmpty()) {
             return "Please enter the scholarship title";
+        }
+        if (normalizedTitle.length() < ScholarshipAdvertisementModel.MIN_TITLE_LENGTH) {
+            return "Scholarship title must be at least "
+                + ScholarshipAdvertisementModel.MIN_TITLE_LENGTH + " character";
         }
         // View format check: the title must contain a letter, not digits or symbols alone.
         if (!normalizedTitle.matches("(?s).*\\p{L}.*")) {

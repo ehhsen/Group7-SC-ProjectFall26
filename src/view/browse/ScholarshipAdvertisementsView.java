@@ -1,6 +1,7 @@
-package view;
+package view.browse;
 
-import model.ScholarshipAdvertisementModel;
+import model.advertise.ScholarshipAdvertisementModel;
+import model.browse.ScholarshipAdvertisementFilterModel;
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
@@ -10,12 +11,22 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import repository.DatabaseAccessException;
+import view.shared.CalendarDatePickerView;
 
 public class ScholarshipAdvertisementsView extends JFrame {
     /** View-to-Controller callback used to load or refresh advertisement Models. */
     @FunctionalInterface
     public interface AdvertisementLoader {
         List<ScholarshipAdvertisementModel> load();
+    }
+
+    /** View-to-Controller callback used to apply Model criteria to cached advertisements. */
+    @FunctionalInterface
+    public interface AdvertisementFilter {
+        List<ScholarshipAdvertisementModel> filter(
+            List<ScholarshipAdvertisementModel> advertisements,
+            ScholarshipAdvertisementFilterModel filter
+        );
     }
 
     private static final DateTimeFormatter DATE_FORMAT =
@@ -39,22 +50,26 @@ public class ScholarshipAdvertisementsView extends JFrame {
     private final JPanel listingsPanel = new JPanel(listingsCardLayout);
     private final JLabel emptyStateLabel = new JLabel("", SwingConstants.CENTER);
     private final AdvertisementLoader advertisementLoader;
+    private final AdvertisementFilter advertisementFilter;
     private List<ScholarshipAdvertisementModel> cachedAdvertisements = new ArrayList<>();
 
     /** View constructor: creates the available-ad screen using data supplied by the controller. */
     public ScholarshipAdvertisementsView(
-        AdvertisementLoader advertisementLoader
+        AdvertisementLoader advertisementLoader,
+        AdvertisementFilter advertisementFilter
     ) {
-        this(false, advertisementLoader);
+        this(false, advertisementLoader, advertisementFilter);
     }
 
     /** View constructor: configures the shared list screen for available or previous advertisements. */
     protected ScholarshipAdvertisementsView(
         boolean showPreviousAds,
-        AdvertisementLoader advertisementLoader
+        AdvertisementLoader advertisementLoader,
+        AdvertisementFilter advertisementFilter
     ) {
         this.showPreviousAds = showPreviousAds;
         this.advertisementLoader = advertisementLoader;
+        this.advertisementFilter = advertisementFilter;
         String screenTitle = showPreviousAds
             ? "Previous Scholarship Advertisements"
             : "Available Scholarship Advertisements";
@@ -226,7 +241,7 @@ public class ScholarshipAdvertisementsView extends JFrame {
         applyFilters();
     }
 
-    /** View presentation: filters the cached Model data and updates the table and empty-state message. */
+    /** View presentation: applies Model filter criteria and updates the table and empty-state message. */
     private void applyFilters() {
         advertisementsModel.setRowCount(0);
         String titleQuery = titleFilter.getText().trim().toLowerCase(Locale.ROOT);
@@ -254,21 +269,17 @@ public class ScholarshipAdvertisementsView extends JFrame {
             ? "Active filters: none"
             : "Active filters: " + String.join(" | ", activeFilters));
 
-        for (ScholarshipAdvertisementModel advertisement : cachedAdvertisements) {
-            boolean expired = advertisement.getApplicationDeadline().isBefore(LocalDate.now());
-            if (!advertisement.isPublished()
-                || expired != showPreviousAds
-                || !advertisement.getTitle().toLowerCase(Locale.ROOT).contains(titleQuery)
-                || (!"All categories".equals(selectedCategory)
-                    && !advertisement.getCategory().equals(selectedCategory))
-                || (!"All programs".equals(selectedProgram)
-                    && !advertisement.getProgram().equals(selectedProgram))
-                || (selectedOpeningDate != null
-                    && !advertisement.getOpeningDate().equals(selectedOpeningDate))
-                || (selectedDeadline != null
-                    && !advertisement.getApplicationDeadline().equals(selectedDeadline))) {
-                continue;
-            }
+        ScholarshipAdvertisementFilterModel filter = new ScholarshipAdvertisementFilterModel(
+            titleQuery,
+            "All categories".equals(selectedCategory) ? null : selectedCategory,
+            "All programs".equals(selectedProgram) ? null : selectedProgram,
+            selectedOpeningDate,
+            selectedDeadline,
+            showPreviousAds
+        );
+        List<ScholarshipAdvertisementModel> matchingAdvertisements =
+            advertisementFilter.filter(cachedAdvertisements, filter);
+        for (ScholarshipAdvertisementModel advertisement : matchingAdvertisements) {
             advertisementsModel.addRow(new Object[]{
                 advertisement.getTitle(),
                 advertisement.getCategory(),

@@ -1,9 +1,9 @@
-package repository;
+package repository.advertisements;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import model.ScholarshipAdvertisementModel;
+import model.advertise.ScholarshipAdvertisementModel;
 
 public class InMemoryScholarshipAdvertisementRepository
         implements ScholarshipAdvertisementRepository {

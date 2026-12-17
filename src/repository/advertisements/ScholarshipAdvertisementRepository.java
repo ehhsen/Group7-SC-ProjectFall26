@@ -1,7 +1,7 @@
-package repository;
+package repository.advertisements;
 
 import java.util.List;
-import model.ScholarshipAdvertisementModel;
+import model.advertise.ScholarshipAdvertisementModel;
 
 /** MVC Model persistence boundary: controllers use this contract without depending on a storage engine. */
 public interface ScholarshipAdvertisementRepository {

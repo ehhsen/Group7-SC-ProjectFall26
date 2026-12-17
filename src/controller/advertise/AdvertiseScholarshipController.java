@@ -1,9 +1,10 @@
-package controller;
+package controller.advertise;
 
-import model.ScholarshipAdvertisementModel;
+import model.advertise.ScholarshipAdvertisementValidator;
+import model.advertise.ScholarshipAdvertisementModel;
 import repository.DatabaseAccessException;
-import repository.ScholarshipAdvertisementRepository;
-import view.AdvertiseScholarshipView;
+import repository.advertisements.ScholarshipAdvertisementRepository;
+import view.advertise.AdvertiseScholarshipView;
 
 /** Controller for the advertise use case: coordinates View submissions with Model persistence. */
 public final class AdvertiseScholarshipController {
@@ -25,6 +26,17 @@ public final class AdvertiseScholarshipController {
     public String publish(ScholarshipAdvertisementModel advertisement) {
         if (advertisement == null) {
             return "Scholarship advertisement details are missing.";
+        }
+        String validationError = ScholarshipAdvertisementValidator.validate(
+            advertisement.getTitle(),
+            advertisement.getCategory(),
+            advertisement.getProgram(),
+            advertisement.getDescription(),
+            advertisement.getOpeningDate(),
+            advertisement.getApplicationDeadline()
+        );
+        if (!validationError.isEmpty()) {
+            return validationError;
         }
         boolean wasPublished = advertisement.isPublished();
         try {

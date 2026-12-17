@@ -1,6 +1,6 @@
-package controller;
+package controller.review;
 
-import view.ReviewApplicationsView;
+import view.review.ReviewApplicationsView;
 
 /** Controller for the review-applications use case; currently opens the screen without application data. */
 public final class ReviewApplicationsController {

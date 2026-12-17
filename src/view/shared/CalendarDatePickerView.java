@@ -1,4 +1,4 @@
-package view;
+package view.shared;
 
 import javax.swing.*;
 import java.awt.*;

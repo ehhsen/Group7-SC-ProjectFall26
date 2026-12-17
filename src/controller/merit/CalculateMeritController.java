@@ -1,13 +1,11 @@
-package controller;
+package controller.merit;
 
 import javax.swing.JOptionPane;
 import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.List;
-import model.ScholarshipAdvertisementModel;
+import model.merit.MeritCalculationModel;
 import repository.DatabaseAccessException;
-import repository.ScholarshipAdvertisementRepository;
-import view.CalculateMeritView;
+import repository.advertisements.ScholarshipAdvertisementRepository;
+import view.merit.CalculateMeritView;
 
 /** Controller for merit calculation: selects eligible Model data before opening its View. */
 public final class CalculateMeritController {
@@ -20,18 +18,14 @@ public final class CalculateMeritController {
         this.advertisementRepository = advertisementRepository;
     }
 
-    /** Controller action: filters published, expired ads from Model data before opening the View. */
+    /** Controller action: loads advertisements and passes the merit Model's eligible set to the View. */
     public void show() {
         try {
-            List<ScholarshipAdvertisementModel> eligibleAdvertisements = new ArrayList<>();
-            for (ScholarshipAdvertisementModel advertisement : advertisementRepository.findAll()) {
-                if (advertisement.isPublished()
-                    && advertisement.getApplicationDeadline() != null
-                    && advertisement.getApplicationDeadline().isBefore(LocalDate.now())) {
-                    eligibleAdvertisements.add(advertisement);
-                }
-            }
-            new CalculateMeritView(eligibleAdvertisements);
+            MeritCalculationModel calculation = new MeritCalculationModel(
+                advertisementRepository.findAll(),
+                LocalDate.now()
+            );
+            new CalculateMeritView(calculation.getEligibleScholarships());
         } catch (DatabaseAccessException exception) {
             JOptionPane.showMessageDialog(
                 null,
